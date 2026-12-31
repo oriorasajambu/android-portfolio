@@ -1,0 +1,58 @@
+---
+/**
+ * A chapter's phone screens. With JavaScript one shows at a time, and the 3D phone takes its place.
+ * Without it, all of them stand in a row.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { withBase } from '../lib/url';
+import Phone from './Phone.astro';
+
+interface Props {
+  steps: CollectionEntry<'walkthrough'>['data']['steps'];
+  /** Only this step, numbered as in the whole sequence. */
+  only?: number;
+  /** The screen repeats one described further down, so it is decoration here. */
+  decorative?: boolean;
+  eager?: boolean;
+}
+const { steps, only, decorative = false, eager = false } = Astro.props;
+const shown = steps.map((step, i) => ({ step, i })).filter(({ i }) => only === undefined || i === only);
+---
+
+<div class="shots">
+  {shown.map(({ step, i }, k) => (
+    <figure class="shot" data-shot={i} data-active={k === 0 ? '' : undefined}>
+      <Phone src={withBase(step.image)} alt={decorative ? '' : step.alt} pins={step.pins} eager={eager} />
+      <figcaption>
+        {!decorative && (
+          <>
+            <strong>
+              {i + 1}/{steps.length} · {step.title}
+            </strong>
+            <span class="kind">{step.kind === 'illustration' ? 'Illustration' : 'Approved image'}</span>
+          </>
+        )}
+      </figcaption>
+    </figure>
+  ))}
+</div>
+
+<style>
+  figcaption {
+    display: none;
+  }
+  :global(html:not(.js)) .shots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    margin-top: 32px;
+  }
+  :global(html:not(.js)) figcaption {
+    display: grid;
+    margin-top: 12px;
+    font-size: 0.9375rem;
+  }
+  .kind {
+    color: var(--ori-text-muted);
+  }
+</style>

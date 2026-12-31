@@ -1,0 +1,6 @@
+{
+  "json.schemas": [
+    { "fileMatch": ["/src/content/experience.json"], "url": "./schemas/experience.schema.json" },
+    { "fileMatch": ["/src/content/courses.json"], "url": "./schemas/courses.schema.json" }
+  ]
+}

@@ -1,7 +1,6 @@
 ---
 title: QR payments and receipt feedback
 order: 1
-kicker: Feature study · OctoMobile
 summary: Payment feedback that stays clear whether the customer is watching the screen, has switched apps, or returns from a notification.
 product: OctoMobile, a native Android mobile-banking application.
 context: Customers pay merchants with QR codes, either by scanning a merchant's code or by presenting their own code at the counter. A payment's result is decided outside the phone and can arrive after the customer has looked away.

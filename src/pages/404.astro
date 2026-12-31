@@ -7,27 +7,31 @@ const studies = (await getCollection('studies')).sort((a, b) => a.data.order - b
 ---
 
 <Base title="Page not found — Rio Wirawan" description="This page does not exist." noindex>
-  <section class="wrap nf">
-    <p class="eyebrow">404</p>
+  <section class="section wrap">
     <h1>This page isn't here.</h1>
-    <p class="lead">The link may be out of date. These pages are:</p>
-    <ul>
-      <li><a href={withBase()}>Home</a></li>
-      {studies.map((s) => <li><a href={withBase(`work/${s.id}/`)}>{s.data.title}</a></li>)}
-      <li><a href={withBase('#contact')}>Contact</a></li>
-    </ul>
+    <p class="soft">The link may be out of date. These pages are:</p>
+    <nav class="link-cards" aria-label="Pages on this site">
+      <a href={withBase()}>
+        <strong>Home</strong>
+      </a>
+      {studies.map((s) => (
+        <a href={withBase(`work/${s.id}/`)}>
+          <strong>{s.data.title}</strong>
+        </a>
+      ))}
+      <a href={withBase('#contact')}>
+        <strong>Contact</strong>
+      </a>
+    </nav>
   </section>
 </Base>
 
 <style>
-  .nf {
-    padding-block: clamp(64px, 12vw, 160px);
+  h1 {
+    font-size: clamp(2.6rem, 6vw, 5rem);
   }
-  ul {
-    padding-left: 1.2rem;
-    font-size: 1.1rem;
-  }
-  li {
-    padding: 0.35rem 0;
+  p {
+    margin-block: 18px 40px;
+    font-size: 1.125rem;
   }
 </style>

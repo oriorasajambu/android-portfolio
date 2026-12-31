@@ -1,48 +1,59 @@
 ---
 import { getCollection, getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import Showcase from '../components/Showcase.astro';
 import CopyEmail from '../components/CopyEmail.astro';
+import Icon from '../components/Icon.astro';
+import Panel from '../components/Panel.astro';
+import Shots from '../components/Shots.astro';
+import Story from '../components/Story.astro';
+import { formatPeriod } from '../lib/content-lists';
 import { withBase } from '../lib/url';
 
 const profile = (await getEntry('profile', 'rio'))!.data;
+const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id); // newest first, see lib/list-loader.ts
+const jobs = (await getCollection('experience')).sort(byId).map((j) => j.data);
+const courses = (await getCollection('courses')).sort(byId).map((c) => c.data);
+
 const studies = (await getCollection('studies')).sort((a, b) => a.data.order - b.data.order);
-const walkthroughs = await getCollection('walkthrough');
-const previewsFor = (walkthrough: string) => walkthroughs.find((w) => w.id === walkthrough)?.data.steps.map((s) => withBase(s.image)) ?? [];
-const current = profile.experience[0]!;
+const walkthroughs = await getCollection('walkthrough', (w) => w.data.showcase);
+const features = studies.flatMap((study) => {
+  const walkthrough = walkthroughs.find((w) => w.data.study === study.id);
+  return walkthrough ? [{ study, walkthrough }] : [];
+});
+const opening = features[0]!.walkthrough;
 
 const capabilities = [
   {
     title: 'Native Android in Kotlin',
     body: 'Feature UI and integration built natively in Kotlin for a production mobile-banking application.',
-    evidence: 'Every OctoMobile feature listed under Experience.',
+    evidence: 'Every OctoMobile feature listed under Experience',
   },
   {
     title: 'Structured feature architecture',
     body: 'Features built within the VIPER architecture, keeping screen, presentation, business and navigation responsibilities separate.',
-    evidence: 'QR payments and card management, among others.',
+    evidence: 'QR payments and card management, among others',
   },
   {
     title: 'Transaction feedback',
     body: 'Making payment outcomes clear across app states, including receipts and summaries opened from push notifications.',
-    evidence: 'QR payments study.',
+    evidence: 'QR payments study',
     href: withBase('work/qr-payments/'),
   },
   {
     title: 'Dependable data screens',
     body: 'Screens that keep working while data loads, when one part fails, and while the customer retries.',
-    evidence: 'Card management study.',
+    evidence: 'Card management study',
     href: withBase('work/card-management/'),
   },
   {
     title: 'Verification and code review',
     body: 'Testing builds before final review to verify that issues are resolved, and taking part in code review.',
-    evidence: 'Senior Android Developer role.',
+    evidence: 'Senior Android Developer role',
   },
   {
     title: 'Explaining technical work',
     body: 'Client-facing freelance work from requirements to delivery, and teaching Android and desktop programming to more than 75 students.',
-    evidence: 'Freelance and instructor roles.',
+    evidence: 'Freelance and instructor roles',
   },
 ];
 
@@ -52,148 +63,164 @@ const supporting = ['MPM and CPM QR payments', 'Account details', 'Virtual card 
 <Base
   title={`${profile.name} — ${profile.title}`}
   description={`${profile.name} is a ${profile.title.toLowerCase()} building native Kotlin features for mobile banking: QR payments, card management and transaction feedback.`}
+  story
 >
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <p class="eyebrow">{profile.title}</p>
-        <h1>{profile.name}</h1>
-        <p class="lead">{profile.summary}</p>
-        <div class="actions">
-          <a class="btn" href="#work">View selected work</a>
-          <a class="btn ghost" href={withBase(profile.cv.href)} download>Download CV</a>
+  <Story features={features.map((f) => f.walkthrough)}>
+    <nav class="rail" slot="stage" aria-label="Features">
+      {features.map(({ walkthrough: w }) => (
+        <a href={`#${w.id}`} data-jump aria-label={w.data.label}>
+          <span class={`chip ${w.id}`} />
+        </a>
+      ))}
+    </nav>
+
+    <section class="chapter hero" data-chapter data-glaze="hero" data-feature={opening.id} data-step="0">
+      <div class="wrap">
+        <div class="words">
+          <h1>{profile.name}</h1>
+          <p class="role">{profile.title}</p>
+          <p class="lead">{profile.summary}</p>
+          <div class="actions">
+            <a class="btn primary" href="#work">
+              See the work
+            </a>
+            <a class="btn" href={withBase(profile.cv.href)} download>
+              <Icon name="download" />
+              Download CV
+            </a>
+          </div>
         </div>
-        <dl class="facts">
-          <div><dt>Kotlin · VIPER</dt><dd>Native Android</dd></div>
-          <div><dt>{current.period}</dt><dd>{current.org}</dd></div>
-          <div><dt>{studies.length} feature studies</dt><dd>Payments · Cards · Cardless</dd></div>
-        </dl>
+        <Shots steps={opening.data.steps} only={0} decorative eager />
       </div>
-      <div class="hero-showcase" id="showcase" aria-labelledby="showcase-title">
-        <h2 id="showcase-title" class="visually-hidden">Illustrated feature walkthrough</h2>
-        <Showcase />
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="section" id="work" aria-labelledby="work-title">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">Selected work</p>
-        <h2 id="work-title">Feature studies from OctoMobile</h2>
-        <p>All {studies.length} come from the same mobile-banking product and describe my implementation work on the Android client.</p>
-      </div>
-      <div class="studies">
-        {
-          studies.map((s) => (
-            <article class="card study">
-              <div class="previews" aria-hidden="true">
-                {previewsFor(s.data.walkthrough).map((src) => (
-                  <img src={src} alt="" width="360" height="760" loading="lazy" decoding="async" />
+    <div class="work" id="work">
+      {features.map(({ study, walkthrough: w }) => (
+        <section
+          class="chapter"
+          id={w.id}
+          aria-labelledby={`${w.id}-title`}
+          data-chapter
+          data-glaze={w.id}
+          data-feature={w.id}
+          data-step="0"
+        >
+          <div class="wrap">
+            <div class="words">
+              <h2 id={`${w.id}-title`}>{w.data.label}</h2>
+              <p class="soft summary">{study.data.summary}</p>
+              <div class="steps" role="group" aria-label={`${w.data.label} screens`} data-js-only>
+                {w.data.steps.map((s, i) => (
+                  <button type="button" data-step-btn aria-pressed={i === 0 ? 'true' : 'false'}>
+                    {s.title}
+                  </button>
                 ))}
-                <span class="label-illustration">Illustration</span>
               </div>
-              <div class="study-body">
-              <p class="eyebrow">{s.data.kicker}</p>
-              <h3>
-                <a href={withBase(`work/${s.id}/`)}>{s.data.title}</a>
-              </h3>
-              <p>{s.data.summary}</p>
-              <ul class="chips">
-                {s.data.technologies.map((t) => <li>{t}</li>)}
-              </ul>
-              <span class="more" aria-hidden="true">Read the study →</span>
+              <div class="panels" aria-live="polite">
+                {w.data.steps.map((s, i) => (
+                  <div class="panel" data-panel={i} data-active={i === 0 ? '' : undefined}>
+                    <h3 class="no-js-only">{s.title}</h3>
+                    <Panel step={s} />
+                  </div>
+                ))}
               </div>
-            </article>
-          ))
-        }
-      </div>
-      <div class="supporting">
-        <h3>Other OctoMobile work</h3>
-        <ul class="chips">{supporting.map((s) => <li>{s}</li>)}</ul>
-      </div>
+              <a class="arrow-link" href={withBase(`work/${study.id}/`)}>
+                Read the {w.data.label} study
+                <Icon name="arrow-right" />
+              </a>
+            </div>
+            <Shots steps={w.data.steps} />
+          </div>
+        </section>
+      ))}
     </div>
-  </section>
+  </Story>
 
-  <section class="section alt" id="capabilities" aria-labelledby="cap-title">
+  <div class="wrap">
+    <p>
+      <span class="muted">Also on OctoMobile:</span> {supporting.join(', ')}.
+    </p>
+  </div>
+
+  <section class="section" id="capabilities" aria-labelledby="cap-title">
     <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">Engineering capabilities</p>
-        <h2 id="cap-title">What I bring to an Android team</h2>
-      </div>
+      <h2 class="section-title" id="cap-title">
+        What I bring to an Android team
+      </h2>
       <ul class="caps">
-        {
-          capabilities.map((c) => (
-            <li class="card cap">
-              <h3>{c.title}</h3>
-              <p>{c.body}</p>
-              <p class="evidence">
-                <span>Evidence:</span> {c.href ? <a href={c.href}>{c.evidence}</a> : c.evidence}
-              </p>
-            </li>
-          ))
-        }
+        {capabilities.map((c) => (
+          <li>
+            <h3>{c.title}</h3>
+            <p class="soft">{c.body}</p>
+            <p class="muted seen">Seen in: {c.href ? <a href={c.href}>{c.evidence}</a> : c.evidence}.</p>
+          </li>
+        ))}
       </ul>
     </div>
   </section>
 
-  <section class="section" id="experience" aria-labelledby="exp-title">
-    <div class="wrap two-col">
-      <div>
-        <p class="eyebrow">Experience</p>
-        <h2 id="exp-title">Experience</h2>
-        <ol class="timeline">
-          {
-            profile.experience.map((e) => (
-              <li>
-                <p class="period">{e.period}</p>
-                <h3>{e.role}</h3>
-                <p class="org">{e.org}</p>
-                <p>{e.summary}</p>
-                <ul>
-                  {e.highlights.map((h) => <li>{h}</li>)}
+  <section class="section paper" id="experience" aria-labelledby="exp-title">
+    <div class="wrap">
+      <div class="split">
+        <h2 class="section-title" id="exp-title">
+          Experience
+        </h2>
+        <ol class="jobs">
+          {jobs.map((job) => (
+            <li>
+              <p class="when">{formatPeriod(job)}</p>
+              <h3>{job.role}</h3>
+              <p class="company">{job.company}</p>
+              <p class="soft">{job.summary}</p>
+              {job.highlights.length > 0 && (
+                <ul class="marked">
+                  {job.highlights.map((h) => (
+                    <li>{h}</li>
+                  ))}
                 </ul>
-              </li>
-            ))
-          }
+              )}
+            </li>
+          ))}
         </ol>
       </div>
-      <div>
-        <h3 class="sub">Courses</h3>
-        <ul class="courses">
-          {
-            profile.courses.map((c) => (
+      {courses.length > 0 && (
+        <div class="split">
+          <h2 class="section-title">Courses</h2>
+          <ul class="courses">
+            {courses.map((c) => (
               <li>
                 <span>{c.title}</span>
-                <span class="period">
-                  {c.provider ? `${c.provider} · ${c.year}` : c.year}
-                </span>
+                <span class="when">{c.provider ? `${c.provider}, ${c.year}` : c.year}</span>
               </li>
-            ))
-          }
-        </ul>
-        <h3 class="sub">Languages</h3>
-        <p>{profile.languages.join(' · ')}</p>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div class="split">
+        <h2 class="section-title">Languages</h2>
+        <p class="languages">{profile.languages.join(' and ')}</p>
       </div>
     </div>
   </section>
 
-  <section class="section alt" id="contact" aria-labelledby="contact-title">
-    <div class="wrap contact">
-      <div>
-        <p class="eyebrow">About</p>
-        <h2 id="contact-title">About and contact</h2>
-        <p class="lead">
-          I'm an Android developer in mobile banking, working mostly on payments, cards and the feedback around transactions.
-          Before that I built web and mobile projects for clients and taught programming.
+  <section class="section" id="contact" aria-labelledby="contact-title">
+    <div class="wrap">
+      <div class="end">
+        <h2 id="contact-title">Let's talk about Android</h2>
+        <p>
+          I'm an Android developer in mobile banking, working mostly on payments, cards and the feedback around transactions. Before that I
+          built web and mobile projects for clients and taught programming.
         </p>
-        <p>If you'd like to talk about Android work, email is the best way to reach me.</p>
-      </div>
-      <div class="card contact-card">
         <CopyEmail email={profile.email} />
-        <p class="cv-line">
-          <a href={withBase(profile.cv.href)} download>{profile.cv.label}</a>
-          {profile.links.map((l) => <> · <a href={l.href} rel="me noopener">{l.label}</a></>)}
+        <p class="links">
+          <a href={withBase(profile.cv.href)} download>
+            {profile.cv.label}
+          </a>
+          {profile.links.map((l) => (
+            <a href={l.href} rel="me noopener">
+              {l.label}
+            </a>
+          ))}
         </p>
       </div>
     </div>
@@ -201,279 +228,307 @@ const supporting = ['MPM and CPM QR payments', 'Account details', 'Virtual card 
 </Base>
 
 <style>
-  .hero {
-    padding-block: clamp(28px, 4vw, 48px) clamp(48px, 7vw, 88px);
+  .work {
+    scroll-margin-top: -88px;
   }
-  .hero-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
-    gap: clamp(32px, 5vw, 72px);
-    align-items: center;
+  .summary {
+    margin-top: 14px;
+    max-width: 46ch;
   }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin: 2rem 0 1.75rem;
+  :global(.js) .no-js-only {
+    display: none;
   }
-  @media (max-width: 1100px) {
-    .hero-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .no-js-only {
+    margin: 32px 0 8px;
+    font-size: 1.375rem;
   }
-  .alt {
-    background: var(--surface-2);
-  }
-  .studies {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
-  }
-  @media (max-width: 760px) {
-    .studies {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  .study {
-    position: relative;
-    overflow: hidden;
-    display: grid;
-    align-content: start;
-  }
-  .study-body {
-    padding: clamp(24px, 3vw, 32px);
-    display: grid;
-    gap: 0.5rem;
-  }
-  .previews {
-    position: relative;
-    height: 230px;
-    background: var(--surface-2);
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-    padding-top: 28px;
-  }
-  .previews img {
-    width: 136px;
-    height: auto;
-    align-self: flex-start;
-    border-radius: 20px;
-    border: 6px solid #1b231e;
-    box-shadow: var(--shadow);
-  }
-  .previews img:first-child {
-    transform: rotate(-6deg) translateY(10px);
-  }
-  .previews img:nth-child(3) {
-    transform: rotate(6deg) translateY(10px);
-  }
-  .previews .label-illustration {
+
+  /* ---------- the features as a rail of cut tiles ---------- */
+  .rail {
     position: absolute;
-    top: 12px;
-    right: 12px;
-    background: var(--surface);
+    z-index: 1;
+    left: 10px;
+    top: 50%;
+    translate: 0 -50%;
+    display: grid;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .previews img {
-      transition: transform 0.25s ease;
+  .rail a {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+  .chip {
+    width: 20px;
+    height: 20px;
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.6), transparent 45%, rgb(0 0 0 / 0.18)) var(--chip, var(--ori-color-sage-500));
+    clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+    transition:
+      width var(--ori-duration-base) var(--ori-easing-settle),
+      height var(--ori-duration-base) var(--ori-easing-settle);
+  }
+  .rail [aria-current] .chip {
+    width: 34px;
+    height: 34px;
+  }
+  /* Each feature's main glaze: see src/scene/glazes.ts. */
+  .qr {
+    --chip: var(--ori-color-celadon-400);
+  }
+  .cards {
+    --chip: var(--ori-color-pine-700);
+  }
+  .tap {
+    --chip: var(--ori-color-terracotta-500);
+  }
+  .transfer {
+    --chip: var(--ori-color-moss-400);
+  }
+  .xb {
+    --chip: var(--ori-color-slate-400);
+  }
+  .cardless {
+    --chip: var(--ori-color-ochre-400);
+  }
+  @media (max-width: 1099px), (max-aspect-ratio: 19/20) {
+    .rail {
+      display: none;
     }
-    .study:hover .previews img:first-child {
-      transform: rotate(-9deg) translate(-6px, 6px);
+  }
+
+  /* ---------- a feature's steps ---------- */
+  .steps {
+    display: grid;
+    gap: 4px;
+    margin: 22px 0 16px;
+    border-left: 1px solid var(--ori-border-subtle);
+  }
+  .steps button {
+    min-height: 44px;
+    margin-left: -1px;
+    padding: 4px 14px;
+    border: 0;
+    border-left: 3px solid transparent;
+    background: none;
+    color: var(--ori-text-muted);
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+  .steps button:hover {
+    color: var(--ori-text-primary);
+  }
+  .steps [aria-pressed='true'] {
+    border-color: var(--ori-accent-primary);
+    color: var(--ori-text-primary);
+    font-weight: 600;
+  }
+  .panels {
+    min-height: 9.6rem; /* so the link below keeps its place from step to step */
+  }
+  @media (min-aspect-ratio: 19/20) and (max-height: 760px) {
+    .summary {
+      margin-top: 8px;
     }
-    .study:hover .previews img:nth-child(3) {
-      transform: rotate(9deg) translate(6px, 6px);
+    .steps {
+      gap: 0;
+      margin: 14px 0 10px;
+    }
+    .panels {
+      min-height: 8.4rem;
+    }
+    .summary,
+    .panels {
+      font-size: 1rem;
+      line-height: 1.45;
     }
   }
-  @media (max-width: 520px) {
-    .previews img {
-      width: 104px;
+  @media (max-aspect-ratio: 19/20) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin: 14px 0;
+      border: 0;
     }
-    .previews {
-      height: 190px;
+    .steps button {
+      margin: 0;
+      padding: 6px;
+      border: 1px solid var(--ori-border-default);
+      border-radius: var(--ori-radius-sm);
+      font-size: 0.875rem;
+      line-height: 1.2;
+      text-align: center;
     }
-  }
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem 2rem;
-    margin: 0;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--line);
-  }
-  .facts dt {
-    font-weight: 700;
-    font-size: 0.98rem;
-  }
-  .facts dd {
-    margin: 0;
-    font-size: 0.86rem;
-    color: var(--muted);
-  }
-  @media (max-width: 560px) {
-    .actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+    .steps [aria-pressed='true'] {
+      border-color: transparent;
+      background: var(--ori-accent-primary);
+      color: var(--ori-text-on-accent);
     }
-    .actions .btn {
-      padding-inline: 0.75rem;
+    :global(.js) .summary {
+      display: none;
     }
   }
-  .study h3 {
-    font-size: 1.5rem;
-  }
-  .study h3 a {
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .study h3 a::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius);
-  }
-  .study:hover {
-    border-color: var(--accent);
-  }
-  .study:focus-within {
-    outline: 3px solid var(--focus);
-    outline-offset: 3px;
-  }
-  .study h3 a:focus-visible {
-    outline: none;
-  }
-  .more {
-    margin-top: 0.75rem;
-    font-weight: 700;
-    color: var(--accent);
-  }
-  .supporting {
-    margin-top: 2.5rem;
-  }
-  .supporting h3 {
-    font-size: 1rem;
-    color: var(--ink-2);
+
+  /* ---------- capabilities ---------- */
+  #capabilities h2 {
+    max-width: 16ch;
   }
   .caps {
-    list-style: none;
-    margin: 0;
-    padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+    column-gap: clamp(32px, 6vw, 88px);
+    margin-top: 40px;
   }
-  .cap {
-    padding: 1.5rem;
+  .caps li {
+    padding-block: 26px;
+    border-top: 1px solid var(--ori-border-subtle);
   }
-  .cap p {
-    color: var(--ink-2);
-    font-size: 0.98rem;
+  .caps h3 {
+    font-size: 1.5rem;
   }
-  .evidence {
-    margin: 0;
-    font-size: 0.9rem !important;
+  .caps p {
+    margin-top: 8px;
   }
-  .evidence span {
-    font-family: var(--mono);
-    font-size: 0.78rem;
-    color: var(--muted);
+  .caps .seen {
+    font-size: 0.9375rem;
   }
-  .two-col {
+
+  /* ---------- experience ---------- */
+  .split {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: clamp(32px, 6vw, 80px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
+    gap: 24px clamp(24px, 5vw, 72px);
   }
-  @media (max-width: 900px) {
-    .two-col {
-      grid-template-columns: 1fr;
+  .split + .split {
+    margin-top: 56px;
+  }
+  .split > h2 {
+    position: sticky;
+    top: 104px;
+    align-self: start;
+  }
+  @media (max-width: 760px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .split > h2 {
+      position: static;
     }
   }
-  .timeline {
-    list-style: none;
+  .jobs > li {
+    padding-bottom: 40px;
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--ori-border-subtle);
+  }
+  .jobs > li:last-child {
     margin: 0;
     padding: 0;
-    border-left: 2px solid var(--line);
+    border: 0;
   }
-  .timeline > li {
-    position: relative;
-    padding: 0 0 2.25rem 1.75rem;
+  .jobs h3 {
+    margin-top: 6px;
+    font-size: 1.75rem;
   }
-  .timeline > li::before {
-    content: '';
-    position: absolute;
-    left: -7px;
-    top: 0.35rem;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 0 4px var(--bg);
-  }
-  .timeline h3 {
-    margin-bottom: 0.1rem;
-  }
-  .timeline ul {
-    padding-left: 1.1rem;
-    color: var(--ink-2);
-    font-size: 0.98rem;
-  }
-  .timeline ul li + li {
-    margin-top: 0.3rem;
-  }
-  .period {
-    font-family: var(--mono);
-    font-size: 0.8rem;
-    color: var(--muted);
-    margin: 0 0 0.25rem;
-  }
-  .org {
+  .company {
+    margin: 4px 0 10px;
     font-weight: 600;
-    color: var(--ink-2);
-    margin-bottom: 0.5rem;
   }
-  .plain {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .edu {
-    padding: 1.25rem 1.5rem;
-  }
-  .edu p {
-    margin: 0;
-  }
-  .sub {
-    margin-top: 2rem;
-    font-size: 1.05rem;
-  }
-  .courses {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.75rem;
+  .jobs .marked {
+    margin-top: 12px;
   }
   .courses li {
-    display: grid;
-    font-size: 0.97rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 24px;
+    padding-block: 16px;
+    border-top: 1px solid var(--ori-border-subtle);
+    font-weight: 500;
   }
-  .contact {
+  .courses .when {
+    font-weight: 400;
+  }
+  .languages {
+    align-self: center;
+  }
+
+  /* ---------- contact, on one large glazed tile ---------- */
+  .end {
+    --cut: clamp(28px, 6vw, 72px);
+    --tile: polygon(
+      var(--cut) 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut)),
+      0 var(--cut)
+    );
+    --glaze: var(--ori-color-pine-700);
+    position: relative;
+    isolation: isolate;
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    gap: clamp(32px, 6vw, 80px);
+    gap: 22px;
+    padding: clamp(56px, 9vw, 112px) clamp(28px, 7vw, 96px);
+    clip-path: var(--tile);
+    /* The rim, where the glaze thins and catches the light. */
+    background: linear-gradient(
+      160deg,
+      color-mix(in oklab, var(--glaze), #fff 58%),
+      color-mix(in oklab, var(--glaze), #fff 14%) 28%,
+      color-mix(in oklab, var(--glaze), #000 26%)
+    );
+    color: var(--ori-color-neutral-0);
+  }
+  .end::before,
+  .end::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    z-index: -1;
+    clip-path: var(--tile);
+  }
+  .end::before {
+    background:
+      radial-gradient(120% 90% at 30% 0, color-mix(in oklab, var(--glaze), #fff 13%), transparent 62%),
+      radial-gradient(130% 80% at 70% 110%, color-mix(in oklab, var(--glaze), #000 16%), transparent 60%), var(--glaze);
+  }
+  /* One window reflected in it. */
+  .end::after {
+    background: url('../assets/wall/window.svg') 94% 22px / clamp(110px, 24vw, 300px) auto no-repeat;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  :global([data-theme='dark']) .end::after {
+    opacity: 0.31;
+  }
+  .end h2 {
+    font-size: clamp(2.2rem, 5vw, 4rem);
+  }
+  .end > * {
+    max-width: 560px;
+  }
+  .end :global(.btn) {
+    border-color: rgb(253 251 247 / 0.6);
+    color: inherit;
+  }
+  .end :global(.btn:hover) {
+    background: rgb(253 251 247 / 0.12);
+  }
+  .end :global(:focus-visible) {
+    outline-color: var(--ori-color-neutral-0);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+  }
+  .links a {
+    display: inline-flex;
     align-items: center;
-  }
-  @media (max-width: 900px) {
-    .contact {
-      grid-template-columns: 1fr;
-    }
-  }
-  .contact-card {
-    padding: clamp(24px, 3vw, 36px);
-  }
-  .cv-line {
-    margin: 0.5rem 0 0;
-    font-weight: 600;
+    min-height: 44px;
+    color: inherit;
+    font-weight: 500;
   }
 </style>

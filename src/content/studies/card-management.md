@@ -1,7 +1,6 @@
 ---
 title: Card management under partial failure
 order: 2
-kicker: Feature study · OctoMobile
 summary: Card screens that stay useful while data is loading, when one part fails, and while the customer retries.
 product: OctoMobile, a native Android mobile-banking application.
 context: A card screen brings together information that is loaded separately — the card itself, its status, and details such as limits — and offers actions that depend on that status, such as blocking, activating, or changing the PIN.

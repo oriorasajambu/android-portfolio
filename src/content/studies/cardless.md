@@ -1,7 +1,6 @@
 ---
 title: Cardless withdrawal and deposit
 order: 6
-kicker: Feature study · OctoMobile
 summary: Using an ATM without a card, through a short-lived code created in the app — and a clear view of which codes are still active.
 product: OctoMobile, a native Android mobile-banking application.
 context: Cardless transactions let a customer withdraw or deposit cash at an ATM without their card. The customer prepares the transaction in the app and receives a code to enter at the ATM. A code is only useful for a limited time.

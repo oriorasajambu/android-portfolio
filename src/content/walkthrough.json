@@ -99,6 +99,7 @@
         "alt": "Illustrated phone screen where the card summary is shown but one section reads 'Limit details unavailable' with a Retry button.",
         "caption": "When one part fails to load, the rest of the screen stays useful and the failed section offers its own retry.",
         "kind": "illustration",
+        "fails": true,
         "pins": [
           {
             "x": 16,

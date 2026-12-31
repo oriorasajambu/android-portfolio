@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The name of the course."
+      },
+      "provider": {
+        "description": "Who gave the course. Leave it out if there is none.",
+        "type": "string",
+        "minLength": 1
+      },
+      "year": {
+        "type": "integer",
+        "minimum": 1990,
+        "maximum": 2100,
+        "description": "The year you finished, as a number."
+      }
+    },
+    "required": [
+      "title",
+      "year"
+    ],
+    "additionalProperties": false
+  }
+}

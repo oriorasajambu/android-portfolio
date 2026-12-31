@@ -1,0 +1,37 @@
+---
+/** What one step's screen shows, and what to notice on it. */
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  step: CollectionEntry<'walkthrough'>['data']['steps'][number];
+}
+const { step } = Astro.props;
+---
+
+<p class="soft">{step.caption}</p>
+<ol class="notes">
+  {step.pins.map((pin, i) => (
+    <li>
+      <span class="pin" aria-hidden="true">
+        {i + 1}
+      </span>
+      {pin.text}
+    </li>
+  ))}
+</ol>
+
+<style>
+  p {
+    max-width: 46ch;
+  }
+  .notes {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  li {
+    display: flex;
+    gap: 12px;
+    line-height: 1.4;
+  }
+</style>

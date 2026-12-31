@@ -11,7 +11,7 @@ for page in reader.pages:
     writer.add_page(page)
 writer.metadata = None  # drop producer/creator/dates
 writer.add_metadata({"/Title": "Rio Wirawan — Senior Android Developer CV", "/Author": "Rio Wirawan"})
-writer.compress_identical_objects(remove_identicals=True, remove_unreferenced=True)
+writer.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
 with open(DST, "wb") as fh:
     writer.write(fh)
 os.remove(SRC)
