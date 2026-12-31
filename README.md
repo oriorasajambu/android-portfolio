@@ -104,7 +104,7 @@ The social image `public/og.png` comes from `node scripts/build-og.mjs`.
 - **Brand:** `src/styles/tokens.css` is the design system's own token file. `src/styles/global.css` holds the fonts and shared pieces. The logo stays flat; the gloss belongs to the tiles, and it is reflected light, never a glow.
 - **Story:** `src/components/Story.astro` is the part of a page where the wall stays in place while chapters scroll past. Every chapter is complete HTML with its own phone screens. `src/scripts/story.ts` runs the step buttons and decides about 3D.
 - **3D:** `src/scene/` is loaded only through a dynamic `import()`.
-  - `renderer.ts` and `shaders.ts` are a small WebGL 2 renderer made for this site, about 9KB compressed. `wall.ts` lays the tiles, `glazes.ts` holds each feature's colors and `phone.ts` builds the phone.
+  - `renderer.ts` and `shaders.ts` are a small WebGL 2 renderer made for this site, about 10KB compressed. `wall.ts` lays the tiles, `glazes.ts` holds each feature's colors and `phone.ts` builds the phone.
   - It draws only when something moves, and pauses while offscreen or in a background tab.
   - It lowers its own resolution when frames take too long.
   - It releases every resource on teardown.
