@@ -1,4 +1,5 @@
 """Verify the public CV contains the expected content and nothing private."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -10,13 +11,29 @@ PATH = "public/rio-wirawan-cv.pdf"
 reader = PdfReader(PATH)
 text = "\n".join(p.extract_text() or "" for p in reader.pages)
 flat = re.sub(r"\s+", " ", text)
+
+
+def squash(s: str) -> str:
+    """Compare without spaces: a line break in the PDF can add or drop one."""
+    return re.sub(r"\s+", "", s)
+
+
 meta = {k: str(v) for k, v in (reader.metadata or {}).items()}
 raw = open(PATH, "rb").read()
 
+# Everything the site says about work and study has to be in the CV too.
+content = Path("src/content")
+profile = json.loads((content / "profile.json").read_text(encoding="utf-8"))[0]
+jobs = json.loads((content / "experience.json").read_text(encoding="utf-8"))
+courses = json.loads((content / "courses.json").read_text(encoding="utf-8"))
+expected = [profile["name"], profile["title"], profile["email"], profile["summary"]]
+expected += [text for e in profile["education"] for text in (e["title"], e["org"], e["period"])]
+expected += [text for j in jobs for text in (j["role"], j["company"], j["summary"], *j.get("highlights", []))]
+expected += [c["title"] for c in courses]
+
 errors = []
-for needle in ["Rio Wirawan", "Senior Android Developer", "riowirawan19@gmail.com", "PT. Infosys Solusi Terpadu",
-               "Universitas Pembangunan Pancabudi", "CV. Dhuo Creative"]:
-    if needle not in flat:
+for needle in expected:
+    if squash(needle) not in squash(text):
         errors.append(f"missing expected text: {needle!r}")
 
 # Generic patterns only. Exact private values live in the gitignored private/cv-forbidden.txt.

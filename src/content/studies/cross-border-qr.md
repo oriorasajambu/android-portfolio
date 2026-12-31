@@ -1,7 +1,6 @@
 ---
 title: Cross-border QR — paying abroad in two currencies
 order: 5
-kicker: Feature study · OctoMobile
 summary: Paying merchants abroad by QR, where the customer has to understand an amount in another currency before confirming in rupiah.
 product: OctoMobile, a native Android mobile-banking application.
 context: Cross-border QR payments let customers pay merchants outside Indonesia using a QR code from a local payment network. The merchant asks for an amount in its own currency, while the customer pays from a rupiah account.

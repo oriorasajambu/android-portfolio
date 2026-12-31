@@ -1,7 +1,6 @@
 ---
 title: QRIS Tap — paying with a tap
 order: 3
-kicker: Feature study · OctoMobile
 summary: Contactless QRIS payments where the phone talks to the merchant's reader over NFC, with feedback the customer can trust after a few seconds of tapping.
 product: OctoMobile, a native Android mobile-banking application.
 context: QRIS Tap lets a customer pay by holding their phone near a merchant's reader instead of showing or scanning a code. The phone exchanges the payment over NFC, and the result is decided outside the phone.

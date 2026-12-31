@@ -23,13 +23,22 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
       - run: npm ci
+      - run: npm run check:content
       - run: npm run check
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Make the CV from the same content as the site
+        run: |
+          python -m pip install -r scripts/requirements.txt
+          npm run cv:build
+          npm run check:cv
       - run: npm run build
       - run: npm run check:budget
       - run: npm run check:links
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
       - name: Browser tests
         run: npm test
       - uses: actions/upload-artifact@v7

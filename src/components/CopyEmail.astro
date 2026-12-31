@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 interface Props {
   email: string;
 }
@@ -6,10 +7,14 @@ const { email } = Astro.props;
 ---
 
 <div class="copy-email">
-  <a class="btn" href={`mailto:${email}`}>Email me</a>
-  <span class="addr" data-email-text>{email}</span>
-  <button type="button" class="btn ghost" data-copy-email={email} data-js-only>Copy email</button>
-  <p class="feedback" data-copy-feedback role="status" aria-live="polite"></p>
+  <a class="address" href={`mailto:${email}`} data-email-text>
+    {email}
+  </a>
+  <button type="button" class="btn" data-copy-email={email} data-js-only>
+    <Icon name="copy" />
+    Copy email
+  </button>
+  <p class="feedback" data-copy-feedback role="status"></p>
 </div>
 
 <script>
@@ -30,7 +35,7 @@ const { email } = Astro.props;
         const sel = window.getSelection();
         sel?.removeAllRanges();
         sel?.addRange(range);
-        feedback.textContent = 'Copying is not available here — the address is selected so you can copy it.';
+        feedback.textContent = 'Copying is not available here. The address is selected, so you can copy it.';
       }
     });
   });
@@ -41,22 +46,20 @@ const { email } = Astro.props;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem 1rem;
+    gap: 12px 20px;
   }
-  .addr {
-    font-family: var(--mono);
-    font-size: 0.98rem;
-    padding: 0.55rem 0.9rem;
-    border-radius: 10px;
-    background: var(--surface-2);
-    user-select: all;
+  .address {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    color: inherit;
+    font-size: clamp(1.125rem, 2.6vw, 1.5rem);
+    font-weight: 500;
     overflow-wrap: anywhere;
   }
   .feedback {
     flex-basis: 100%;
-    margin: 0;
-    min-height: 1.5em;
-    font-size: 0.92rem;
-    color: var(--muted);
+    min-height: 1.55em;
+    font-size: 0.9375rem;
   }
 </style>

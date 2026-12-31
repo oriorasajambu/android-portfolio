@@ -1,8 +1,9 @@
 ---
-import '@fontsource-variable/manrope/wght.css';
 import '../styles/global.css';
 import { getEntry } from 'astro:content';
 import { withBase } from '../lib/url';
+import Icon from '../components/Icon.astro';
+import Logo from '../components/Logo.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 
 interface Props {
@@ -11,9 +12,11 @@ interface Props {
   /** Path relative to the site base, e.g. "work/qr-payments/". */
   path?: string;
   noindex?: boolean;
+  /** The page opens with the glazed wall, so the header floats over it until the story ends. */
+  story?: boolean;
 }
 
-const { title, description, path = '', noindex = false } = Astro.props;
+const { title, description, path = '', noindex = false, story = false } = Astro.props;
 const profile = (await getEntry('profile', 'rio'))!.data;
 const canonical = new URL(withBase(path), Astro.site).href;
 const ogImage = new URL(withBase('og.png'), Astro.site).href;
@@ -34,8 +37,8 @@ const nav = [
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F7F8F4" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#101713" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F3EEE6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161714" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href={withBase('favicon.svg')} type="image/svg+xml" />
     <link rel="sitemap" href={withBase('sitemap.xml')} />
     <meta property="og:type" content="website" />
@@ -58,51 +61,89 @@ const nav = [
         document.documentElement.dataset.theme = t;
       })();
     </script>
-    <noscript><style>[data-js-only]{display:none!important}</style></noscript>
+    <noscript>
+      <style>
+        [data-js-only] {
+          display: none !important;
+        }
+      </style>
+    </noscript>
   </head>
-  <body>
-    <a class="skip" href="#main">Skip to content</a>
+  <body class:list={{ 'has-story': story }}>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
     <header class="site-header">
-      <div class="wrap bar">
-        <a class="brand" href={withBase()} aria-label={`${profile.name} — home`}>
-          <span class="mark" aria-hidden="true">RW</span>
-          <span>{profile.name}</span>
+      <div class="bar">
+        <a class="brand" href={withBase()} aria-label={`${profile.name}, home`}>
+          <Logo />
         </a>
-        <nav aria-label="Primary">
+        <nav id="site-nav" aria-label="Primary">
           <ul>
-            {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+            {nav.map((n) => (
+              <li>
+                <a href={n.href}>{n.label}</a>
+              </li>
+            ))}
           </ul>
         </nav>
         <ThemeToggle />
+        <button type="button" class="icon-btn menu" data-menu data-js-only aria-label="Menu" aria-expanded="false" aria-controls="site-nav">
+          <span class="when-closed">
+            <Icon name="menu" />
+          </span>
+          <span class="when-open">
+            <Icon name="close" />
+          </span>
+        </button>
       </div>
     </header>
     <main id="main" tabindex="-1">
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="wrap foot">
-        <p>© {new Date().getFullYear()} {profile.name}. Phone screens on this site are original illustrations with synthetic data.</p>
+      <div class="wrap">
         <p>
-          <a href={`mailto:${profile.email}`}>{profile.email}</a>
-          {profile.links.map((l) => <> · <a href={l.href} rel="me noopener">{l.label}</a></>)}
-          · <a href={withBase(profile.cv.href)} download>CV (PDF)</a>
+          © {new Date().getFullYear()} {profile.name}. Phone screens on this site are original illustrations with synthetic data.
         </p>
       </div>
     </footer>
   </body>
 </html>
 
+<script>
+  const header = document.querySelector<HTMLElement>('.site-header')!;
+  const menu = header.querySelector<HTMLButtonElement>('[data-menu]')!;
+  const setOpen = (open: boolean) => {
+    header.toggleAttribute('data-open', open);
+    menu.setAttribute('aria-expanded', String(open));
+  };
+  const isOpen = () => header.hasAttribute('data-open');
+  menu.addEventListener('click', () => setOpen(!isOpen()));
+  header.querySelector('nav')!.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a')) setOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !isOpen()) return;
+    setOpen(false);
+    menu.focus();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (isOpen() && !header.contains(e.target as Node)) setOpen(false);
+  });
+</script>
+
 <style>
   .skip {
     position: absolute;
     left: 16px;
-    top: -60px;
+    top: -80px;
     z-index: 100;
-    padding: 0.7rem 1rem;
-    background: var(--accent);
-    color: var(--accent-ink);
-    border-radius: 10px;
-    font-weight: 700;
+    padding: 12px 16px;
+    border-radius: var(--ori-radius-sm);
+    background: var(--ori-accent-primary);
+    color: var(--ori-text-on-accent);
+    font-weight: 600;
   }
   .skip:focus {
     top: 12px;
@@ -114,96 +155,97 @@ const nav = [
     position: sticky;
     top: 0;
     z-index: 50;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: saturate(1.4) blur(10px);
-    border-bottom: 1px solid var(--line);
+  }
+  .has-story .site-header {
+    position: fixed;
+    inset-inline: 0;
+  }
+  .site-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--ori-bg-canvas) 90%, transparent);
+    backdrop-filter: blur(14px) saturate(1.2);
   }
   .bar {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    min-height: 68px;
+    gap: 4px;
+    min-height: var(--header);
+    padding-inline: clamp(10px, 3vw, 40px);
   }
   .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    color: var(--ink);
-    font-weight: 800;
-    text-decoration: none;
-    min-height: 44px;
-  }
-  .mark {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-size: 0.8rem;
-    letter-spacing: 0.02em;
+    margin-right: auto;
   }
   nav {
-    margin-left: auto;
+    border-radius: var(--ori-radius-sm);
   }
   nav ul {
     display: flex;
-    gap: 0.25rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
+    gap: 2px;
   }
   nav a {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 0.75rem;
-    border-radius: 10px;
-    color: var(--ink-2);
-    font-weight: 600;
-    font-size: 0.95rem;
+    padding: 0 14px;
+    border-radius: var(--ori-radius-sm);
+    color: var(--ori-text-primary);
+    font-weight: 500;
     text-decoration: none;
   }
   nav a:hover {
-    color: var(--ink);
-    background: var(--surface-2);
+    background: var(--ori-accent-primary-subtle);
   }
-  @media (max-width: 720px) {
-    .brand span:last-child {
-      display: none;
-    }
-    nav ul {
-      gap: 0;
-    }
-    nav a {
-      padding: 0 0.5rem;
-      font-size: 0.88rem;
-    }
+  .menu,
+  .site-header:not([data-open]) .when-open,
+  .site-header[data-open] .when-closed {
+    display: none;
   }
-  @media (max-width: 420px) {
-    nav li:nth-child(2) {
-      display: none;
+  @media (min-width: 761px) {
+    /* Over the wall the header is clear, and only its controls sit on a plate. Words that pass under the logo blur out. */
+    :global(.js .has-story:not(.past)) .site-header::before {
+      background: none;
+      backdrop-filter: blur(20px);
+      mask-image: linear-gradient(90deg, #000 38%, transparent 50%);
+    }
+    :global(.js .has-story:not(.past)) :is(nav, .site-header :global([data-theme-toggle])) {
+      background: var(--ori-bg-surface-elevated);
     }
   }
-  @media (max-width: 360px) {
-    nav li:nth-child(3) {
+  @media (max-width: 760px) {
+    :global(.js) .menu {
+      display: grid;
+    }
+    :global(.js) nav {
       display: none;
+      position: absolute;
+      inset: 100% 0 auto;
+      padding: 8px clamp(10px, 3vw, 40px) 20px;
+      border-radius: 0;
+      border-bottom: 1px solid var(--ori-border-subtle);
+      background: var(--ori-bg-surface-elevated);
+    }
+    .site-header[data-open] nav {
+      display: block;
+    }
+    :global(.js) nav ul {
+      display: grid;
+    }
+    :global(.js) nav a {
+      min-height: 52px;
+      font-size: 1.125rem;
+    }
+    /* Without JavaScript there is no menu button, so the links wrap under the logo. */
+    :global(html:not(.js)) .bar,
+    :global(html:not(.js)) nav ul {
+      flex-wrap: wrap;
     }
   }
   .site-footer {
-    border-top: 1px solid var(--line);
-    padding-block: 2rem;
-    color: var(--muted);
-    font-size: 0.92rem;
-  }
-  .foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 2rem;
-  }
-  .foot p {
-    margin: 0;
+    padding-block: 32px;
+    color: var(--ori-text-muted);
+    font-size: 0.9375rem;
   }
 </style>

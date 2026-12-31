@@ -1,20 +1,23 @@
 // Generates the original, synthetic phone-screen illustrations and study diagrams.
 // Run: node scripts/gen-illustrations.mjs  (outputs to public/showcase and public/diagrams)
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const W = 360;
 const H = 760;
-const FONT = "Manrope, 'Segoe UI', Roboto, Arial, sans-serif";
+const FONT = "Figtree, 'Segoe UI', Roboto, Arial, sans-serif";
+// An SVG shown as an image can't use the page's fonts, so each drawing carries its own small copy.
+const FONT_FACE = `<style>@font-face{font-family:Figtree;font-weight:300 900;src:url(data:font/woff2;base64,${readFileSync('scripts/assets/figtree-screens.woff2').toString('base64')}) format('woff2')}</style>`;
+/** The brand's palette (src/styles/tokens.css, light theme). Drawings keep one look in both themes. */
 const C = {
-  bg: '#F4F6F1',
-  surface: '#FFFFFF',
-  ink: '#16201A',
-  muted: '#5B675F',
-  line: '#DCE3DA',
-  accent: '#166534',
-  accentSoft: '#DCFCE7',
-  warn: '#9A3412',
-  warnSoft: '#FFEDD5',
+  bg: '#F3EEE6',
+  surface: '#FDFBF7',
+  ink: '#20211D',
+  muted: '#626056',
+  line: '#CFC8BC',
+  accent: '#3D5047',
+  accentSoft: '#DEEBE6',
+  warn: '#804038',
+  warnSoft: '#F4E3E1',
 };
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -24,7 +27,7 @@ const rect = (x, y, w, h, { r = 16, fill = C.surface, stroke = 'none' } = {}) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}"/>`;
 
 function screen(title, body) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}" text-rendering="geometricPrecision">${FONT_FACE}
 <rect width="${W}" height="${H}" fill="${C.bg}"/>
 ${text(24, 30, '9:41', { size: 13, weight: 700 })}
 <g fill="${C.ink}"><rect x="300" y="20" width="18" height="10" rx="2"/><rect x="322" y="22" width="14" height="8" rx="2" opacity=".5"/></g>
@@ -43,7 +46,7 @@ function qrPattern(x, y, size, cells = 25) {
   let out = '';
   const finder = (cx, cy) =>
     `<rect x="${x + cx * cell}" y="${y + cy * cell}" width="${7 * cell}" height="${7 * cell}" fill="${C.ink}"/>` +
-    `<rect x="${x + (cx + 1) * cell}" y="${y + (cy + 1) * cell}" width="${5 * cell}" height="${5 * cell}" fill="#fff"/>` +
+    `<rect x="${x + (cx + 1) * cell}" y="${y + (cy + 1) * cell}" width="${5 * cell}" height="${5 * cell}" fill="#FDFBF7"/>` +
     `<rect x="${x + (cx + 2) * cell}" y="${y + (cy + 2) * cell}" width="${3 * cell}" height="${3 * cell}" fill="${C.ink}"/>`;
   for (let i = 0; i < cells; i++)
     for (let j = 0; j < cells; j++) {
@@ -60,7 +63,7 @@ const account = (y) =>
   text(84, y + 28, 'Everyday Savings', { size: 14, weight: 700 }) +
   text(84, y + 48, '•••• 4821', { size: 13, fill: C.muted });
 
-const button = (y, label, { fill = C.accent, color = '#fff', stroke = 'none' } = {}) =>
+const button = (y, label, { fill = C.accent, color = '#FDFBF7', stroke = 'none' } = {}) =>
   rect(24, y, 312, 52, { r: 26, fill, stroke }) + text(W / 2, y + 32, label, { size: 15, weight: 700, fill: color, anchor: 'middle' });
 
 const screens = {
@@ -69,7 +72,7 @@ const screens = {
     account(104) +
       rect(24, 188, 312, 360) +
       text(W / 2, 222, 'Show this code to the cashier', { size: 14, weight: 600, fill: C.muted, anchor: 'middle' }) +
-      `<rect x="70" y="240" width="220" height="220" fill="#fff"/>` +
+      `<rect x="70" y="240" width="220" height="220" fill="#FDFBF7"/>` +
       qrPattern(80, 250, 200) +
       rect(112, 486, 136, 36, { r: 18, fill: C.accentSoft }) +
       text(W / 2, 509, 'Refreshes in 0:42', { size: 13, weight: 700, fill: C.accent, anchor: 'middle' }) +
@@ -93,8 +96,8 @@ const screens = {
     'Receipt',
     rect(16, 96, 328, 68, { r: 18, fill: C.ink }) +
       `<circle cx="48" cy="130" r="14" fill="${C.accent}"/>` +
-      text(72, 124, 'Payment successful', { size: 13, weight: 700, fill: '#fff' }) +
-      text(72, 144, 'Rp 48.500 · Sample Coffee Bar', { size: 12, fill: '#C9D3CC' }) +
+      text(72, 124, 'Payment successful', { size: 13, weight: 700, fill: '#FDFBF7' }) +
+      text(72, 144, 'Rp 48.500 · Sample Coffee Bar', { size: 12, fill: '#CFC8BC' }) +
       rect(24, 184, 312, 400) +
       `<circle cx="180" cy="248" r="34" fill="${C.accentSoft}"/>` +
       `<path d="M164 248 l11 11 l21 -23" stroke="${C.accent}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
@@ -111,14 +114,14 @@ const screens = {
 
 function card(y, status = 'Active') {
   return (
-    `<defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1F3A2A"/><stop offset="1" stop-color="#0E1A13"/></linearGradient></defs>` +
+    `<defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3C5D52"/><stop offset="1" stop-color="#1F312B"/></linearGradient></defs>` +
     rect(24, y, 312, 186, { r: 20, fill: 'url(#cg)' }) +
-    text(48, y + 40, 'Sample Debit', { size: 15, weight: 700, fill: '#fff' }) +
-    `<rect x="48" y="${y + 66}" width="40" height="30" rx="6" fill="#C9B77B"/>` +
-    text(48, y + 140, '••••  ••••  ••••  7305', { size: 18, weight: 700, fill: '#fff' }) +
-    text(48, y + 166, 'VALID THRU 08/29', { size: 11, fill: '#A7B5AC' }) +
-    rect(244, y + 22, 72, 26, { r: 13, fill: status === 'Active' ? '#22C55E33' : '#F9731633' }) +
-    text(280, y + 40, status, { size: 12, weight: 700, fill: '#BBF7D0', anchor: 'middle' })
+    text(48, y + 40, 'Sample Debit', { size: 15, weight: 700, fill: '#FDFBF7' }) +
+    `<rect x="48" y="${y + 66}" width="40" height="30" rx="6" fill="#C1A16C"/>` +
+    text(48, y + 140, '••••  ••••  ••••  7305', { size: 18, weight: 700, fill: '#FDFBF7' }) +
+    text(48, y + 166, 'VALID THRU 08/29', { size: 11, fill: '#AEC4B9' }) +
+    rect(244, y + 22, 72, 26, { r: 13, fill: status === 'Active' ? '#A7CDBF33' : '#DF917133' }) +
+    text(280, y + 40, status, { size: 12, weight: 700, fill: '#C4DED5', anchor: 'middle' })
   );
 }
 
@@ -161,15 +164,15 @@ Object.assign(screens, {
 const box = (x, y, w, h, label, sub, { fill = C.surface, stroke = C.line, color = C.ink } = {}) =>
   rect(x, y, w, h, { r: 14, fill, stroke }) +
   text(x + w / 2, y + (sub ? h / 2 - 2 : h / 2 + 5), label, { size: 15, weight: 700, fill: color, anchor: 'middle' }) +
-  (sub ? text(x + w / 2, y + h / 2 + 18, sub, { size: 12, fill: C.muted, anchor: 'middle' }) : '');
+  (sub ? text(x + w / 2, y + h / 2 + 18, sub, { size: 12, fill: fill === C.ink ? C.line : C.muted, anchor: 'middle' }) : '');
 const arrow = (x1, y1, x2, y2, label) =>
   `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${C.muted}" stroke-width="2" fill="none" marker-end="url(#ah)"/>` +
   (label ? text((x1 + x2) / 2, (y1 + y2) / 2 - 8, label, { size: 12, fill: C.muted, anchor: 'middle' }) : '');
 const defs = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${C.muted}"/></marker></defs>`;
 
-const qrDiagram = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="400" viewBox="0 0 880 400" font-family="${FONT}" role="img">
+const qrDiagram = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="400" viewBox="0 0 880 400" font-family="${FONT}" text-rendering="geometricPrecision" role="img">${FONT_FACE}
 ${defs}<rect width="880" height="400" rx="20" fill="${C.bg}"/>
-${box(30, 160, 160, 80, 'Payment result', 'decided off-device', { fill: C.ink, stroke: C.ink, color: '#fff' })}
+${box(30, 160, 160, 80, 'Payment result', 'decided off-device', { fill: C.ink, stroke: C.ink, color: '#FDFBF7' })}
 ${[['App in foreground', 'open screen updates', 50], ['App in background', 'push notification', 160], ['App not running', 'push notification', 270]]
   .map(([a, b, y]) => box(290, y, 220, 80, a, b) + arrow(190, 200, 286, y + 40))
   .join('')}
@@ -178,7 +181,7 @@ ${arrow(510, 90, 636, 190)}${arrow(510, 200, 636, 200, 'tap')}${arrow(510, 310, 
 ${text(440, 384, 'Original explanatory diagram — not a production architecture.', { size: 12, fill: C.muted, anchor: 'middle' })}
 </svg>`;
 
-const cardDiagram = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="400" viewBox="0 0 880 400" font-family="${FONT}" role="img">
+const cardDiagram = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="400" viewBox="0 0 880 400" font-family="${FONT}" text-rendering="geometricPrecision" role="img">${FONT_FACE}
 ${defs}<rect width="880" height="400" rx="20" fill="${C.bg}"/>
 ${text(40, 50, 'One section of the screen', { size: 14, weight: 700, fill: C.muted })}
 ${box(60, 150, 170, 80, 'Loading', 'section placeholder')}
@@ -248,11 +251,11 @@ Object.assign(screens, {
   // QRIS Transfer
   'transfer-scan': screen(
     'Scan to transfer',
-    `<rect x="24" y="104" width="312" height="460" rx="16" fill="#1F2A23"/>` +
-      `<g stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" fill="none"><path d="M80 200 v-40 h40"/><path d="M240 160 h40 v40"/><path d="M280 420 v40 h-40"/><path d="M120 460 h-40 v-40"/></g>` +
-      `<g opacity=".85"><rect x="110" y="190" width="140" height="140" fill="#fff"/>${qrPattern(118, 198, 124, 21)}</g>` +
+    `<rect x="24" y="104" width="312" height="460" rx="16" fill="#20211D"/>` +
+      `<g stroke="#FDFBF7" stroke-width="5" stroke-linecap="round" fill="none"><path d="M80 200 v-40 h40"/><path d="M240 160 h40 v40"/><path d="M280 420 v40 h-40"/><path d="M120 460 h-40 v-40"/></g>` +
+      `<g opacity=".85"><rect x="110" y="190" width="140" height="140" fill="#FDFBF7"/>${qrPattern(118, 198, 124, 21)}</g>` +
       `<rect x="80" y="355" width="200" height="3" fill="${C.accent}"/>` +
-      text(W / 2, 520, 'Point at a QRIS code to send money', { size: 13.5, weight: 600, fill: '#FFFFFF', anchor: 'middle' }),
+      text(W / 2, 520, 'Point at a QRIS code to send money', { size: 13.5, weight: 600, fill: '#FDFBF7', anchor: 'middle' }),
   ),
   'transfer-confirm': screen(
     'Confirm transfer',
@@ -359,10 +362,10 @@ const flowDiagram = (steps, caption) => {
   const gap = (880 - 60 - steps.length * w) / (steps.length - 1);
   const parts = steps.map(([a, b, style], i) => {
     const x = 30 + i * (w + gap);
-    const st = style === 'accent' ? { fill: C.accentSoft, stroke: C.accent, color: C.accent } : style === 'ink' ? { fill: C.ink, stroke: C.ink, color: '#fff' } : {};
+    const st = style === 'accent' ? { fill: C.accentSoft, stroke: C.accent, color: C.accent } : style === 'ink' ? { fill: C.ink, stroke: C.ink, color: '#FDFBF7' } : {};
     return box(x, 150, w, 90, a, b, st) + (i < steps.length - 1 ? arrow(x + w, 195, x + w + gap - 4, 195) : '');
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="400" viewBox="0 0 880 400" font-family="${FONT}" role="img">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="400" viewBox="0 0 880 400" font-family="${FONT}" text-rendering="geometricPrecision" role="img">${FONT_FACE}
 ${defs}<rect width="880" height="400" rx="20" fill="${C.bg}"/>
 ${parts.join('')}
 ${text(440, 300, caption, { size: 13, fill: C.muted, anchor: 'middle' })}
@@ -385,9 +388,9 @@ const extraDiagrams = {
   ),
 };
 
-const cardlessDiagram = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="400" viewBox="0 0 880 400" font-family="${FONT}" role="img">
+const cardlessDiagram = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="400" viewBox="0 0 880 400" font-family="${FONT}" text-rendering="geometricPrecision" role="img">${FONT_FACE}
 ${defs}<rect width="880" height="400" rx="20" fill="${C.bg}"/>
-${box(40, 150, 190, 90, 'Create code', 'withdraw or deposit', { fill: C.ink, stroke: C.ink, color: '#fff' })}
+${box(40, 150, 190, 90, 'Create code', 'withdraw or deposit', { fill: C.ink, stroke: C.ink, color: '#FDFBF7' })}
 ${box(340, 150, 190, 90, 'Active', 'listed with time left', { fill: C.accentSoft, stroke: C.accent, color: C.accent })}
 ${box(650, 70, 190, 80, 'Used', 'at the ATM')}
 ${box(650, 240, 190, 80, 'Expired', 'time ran out', { fill: C.warnSoft, stroke: C.warn, color: C.warn })}

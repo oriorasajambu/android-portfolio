@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "role": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Your job title."
+      },
+      "company": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The company, or \"Self-employed\"."
+      },
+      "start": {
+        "type": "string",
+        "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+        "description": "A year like \"2021\", or a month like \"2021-07\"."
+      },
+      "end": {
+        "description": "Leave this out for a job you still have.",
+        "type": "string",
+        "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$"
+      },
+      "summary": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One sentence about the job."
+      },
+      "highlights": {
+        "default": [],
+        "description": "One line for each thing you did.",
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "required": [
+      "role",
+      "company",
+      "start",
+      "summary"
+    ],
+    "additionalProperties": false
+  }
+}

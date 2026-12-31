@@ -1,24 +1,31 @@
 // Renders the 1200x630 social image to public/og.png. Run: node scripts/build-og.mjs
 import { readFileSync } from 'node:fs';
-import { chromium } from '@playwright/test';
-const font = readFileSync('node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2').toString('base64');
+import { launchBrowser } from './lib/browser.mjs';
+
+const [profile] = JSON.parse(readFileSync('src/content/profile.json', 'utf8'));
+const data = (file, type) => `url(data:${type};base64,${readFileSync(file).toString('base64')})`;
+const font = (name) => data(`src/assets/fonts/${name}.woff2`, 'font/woff2');
+const logo = readFileSync('src/components/Logo.astro', 'utf8').match(/<svg[\s\S]*<\/svg>/)[0];
 const screen = readFileSync('public/showcase/qr-receipt.svg', 'utf8');
+
 const html = `<!doctype html><html><head><style>
-@font-face{font-family:Manrope;src:url(data:font/woff2;base64,${font}) format('woff2');font-weight:200 800}
-body{margin:0;width:1200px;height:630px;background:#F7F8F4;font-family:Manrope;display:flex;align-items:center;overflow:hidden}
-.copy{padding:0 0 0 88px;flex:1}
-.k{font:600 20px ui-monospace,Consolas,monospace;letter-spacing:.08em;color:#5B675F;text-transform:uppercase}
-h1{font-size:84px;margin:16px 0 8px;letter-spacing:-.03em;color:#131a15}
-p{font-size:30px;color:#3f4b43;margin:0;max-width:600px;line-height:1.35}
-.bar{width:96px;height:8px;background:#166534;border-radius:4px;margin-top:36px}
-.phone{margin-right:96px;padding:12px;border-radius:48px;background:#1b231e;transform:rotate(-4deg);box-shadow:0 30px 60px -20px #10171370}
-.phone svg{display:block;width:250px;height:auto;border-radius:38px}
-</style></head><body><div class="copy"><div class="k">Senior Android Developer</div><h1>Rio Wirawan</h1>
-<p>Native Android features in Kotlin for mobile banking.</p><div class="bar"></div></div><div class="phone">${screen}</div></body></html>`;
-const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
-await p.setContent(html, { waitUntil: 'load' });
-await p.evaluate(() => document.fonts.ready);
-await p.screenshot({ path: 'public/og.png' });
-await b.close();
+@font-face{font-family:Figtree;src:${font('Figtree')};font-weight:300 900}
+@font-face{font-family:Fraunces;src:${font('Fraunces')};font-weight:500}
+body{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;color:#20211D;font-family:Figtree;background:${data('src/assets/wall/wide-light.webp', 'image/webp')} right center/cover}
+.ink{fill:#20211D}.core{fill:#4F7769}
+.copy{position:absolute;left:72px;top:0;bottom:0;width:520px;display:grid;align-content:center}
+.logo{position:absolute;left:72px;top:52px}
+h1{font:500 92px/1 Fraunces;margin:0;letter-spacing:-.03em}
+.role{font-size:32px;font-weight:500;margin:18px 0 0}
+.tag{font-size:26px;color:#4B4A42;margin:14px 0 0;line-height:1.35}
+.phone{position:absolute;left:792px;top:64px;padding:10px;border-radius:42px;rotate:3deg;background:linear-gradient(120deg,#EEF6F3,#A7CDBF 22%,#86B1A2 60%,#C4DED5);box-shadow:inset 0 0 0 1px #ffffff80,12px 26px 36px #20211d4d}
+.phone svg{display:block;width:250px;height:auto;border-radius:33px}
+</style></head><body>${logo}<div class="copy"><h1>${profile.name}</h1><p class="role">${profile.title}</p><p class="tag">${profile.tagline}</p></div><div class="phone">${screen}</div></body></html>`;
+
+const browser = await launchBrowser();
+const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+await page.setContent(html, { waitUntil: 'load' });
+await page.evaluate(() => document.fonts.ready);
+await page.screenshot({ path: 'public/og.png' });
+await browser.close();
 console.log('Wrote public/og.png');

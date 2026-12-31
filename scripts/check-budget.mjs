@@ -43,13 +43,16 @@ const check = (label, value, limit) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label.padEnd(44)} ${fmt(value).padStart(9)} / ${fmt(limit)}`);
 };
 
-// Fonts: browsers fetch only the subset matching page text (latin) via unicode-range.
-const latinFont = readdirSync(join(DIST, '_astro')).filter((f) => /manrope-latin-wght/.test(f));
-const fontBytes = latinFont.reduce((s, f) => s + size(join(DIST, '_astro', f)), 0);
+const assets = readdirSync(join(DIST, '_astro')).map((f) => join(DIST, '_astro', f));
+const total = (files) => files.reduce((s, f) => s + size(f), 0);
+// Every page uses all three brand fonts.
+const fontBytes = total(assets.filter((f) => f.endsWith('.woff2')));
+// CSS picks one still of the wall by theme and screen shape, so count the largest.
+const stillBytes = Math.max(...assets.filter((f) => /(wide|tall)-(light|dark)\.[^/]*webp$/.test(f)).map(size));
 
-let enhancementTotal = 0;
 for (const page of pages) {
   const html = readFileSync(page, 'utf8');
+  const hasStory = html.includes('data-story-config');
   const rel = posix.normalize(page.replaceAll('\\', '/'));
   const css = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map((m) => toFile(m[1]));
   const jsEntries = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => toFile(m[1]));
@@ -59,20 +62,31 @@ for (const page of pages) {
     .filter((t) => !/loading="lazy"/.test(t))
     .map((t) => toFile(t.match(/src="([^"]+)"/)[1]));
 
-  const jsBytes = [...js].reduce((s, f) => s + size(f), 0) + gz(Buffer.from([...html.matchAll(/<script(?![^>]+src)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('')));
-  const initial = gz(Buffer.from(html)) + css.reduce((s, f) => s + size(f), 0) + jsBytes + eagerImgs.reduce((s, f) => s + size(f), 0) + fontBytes;
+  const jsBytes =
+    [...js].reduce((s, f) => s + size(f), 0) +
+    gz(Buffer.from([...html.matchAll(/<script(?![^>]+src)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('')));
+  const initial =
+    gz(Buffer.from(html)) +
+    css.reduce((s, f) => s + size(f), 0) +
+    jsBytes +
+    eagerImgs.reduce((s, f) => s + size(f), 0) +
+    fontBytes +
+    (hasStory ? stillBytes : 0);
 
   console.log(`\n${rel}`);
   check('initial critical transfer (excl. CV)', initial, BUDGET.initial);
   check('initial JavaScript', jsBytes, BUDGET.initialJs);
 
-  if (html.includes('data-showcase-config')) {
-    const scene = readdirSync(join(DIST, '_astro')).filter((f) => /^phone-scene\..*\.js$/.test(f));
-    const sceneJs = scene.flatMap((f) => [...staticJsClosure(join(DIST, '_astro', f))]).filter((f) => !js.has(f));
-    const textures = readdirSync(join(DIST, 'showcase')).map((f) => join(DIST, 'showcase', f));
-    enhancementTotal = [...sceneJs, ...textures].reduce((s, f) => s + size(f), 0);
-    check('optional Three.js module + showcase assets', enhancementTotal, BUDGET.enhancement);
-    check('desktop first-ten-second transfer', initial + enhancementTotal, BUDGET.desktop10s);
+  if (hasStory) {
+    const scene = assets.filter((f) => /glaze-scene\..*\.js$/.test(f));
+    if (scene.length !== 1) throw new Error('Expected one glaze-scene script in dist/_astro');
+    const sceneJs = [...staticJsClosure(scene[0])].filter((f) => !js.has(f));
+    const screens = [...html.match(/data-story-config[^>]*>([\s\S]*?)<\/script>/)[1].matchAll(/"image":"([^"]+)"/g)].map((m) =>
+      toFile(m[1]),
+    );
+    const enhancement = total([...sceneJs, ...screens]);
+    check('optional 3D scene + phone screens', enhancement, BUDGET.enhancement);
+    check('desktop first-ten-second transfer', initial + enhancement, BUDGET.desktop10s);
   }
 }
 

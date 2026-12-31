@@ -1,7 +1,6 @@
 ---
 title: QRIS Transfer — sending money by scanning
 order: 4
-kicker: Feature study · OctoMobile
 summary: Transfers that start from a scanned QRIS code, where the step that matters most is confirming who receives the money.
 product: OctoMobile, a native Android mobile-banking application.
 context: With QRIS Transfer, a customer sends money to another person by scanning that person's QRIS code instead of typing an account number. Scanning removes typing errors, but it also means the customer may not have read the recipient's details before reaching the confirm step.

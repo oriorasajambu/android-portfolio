@@ -1,0 +1,288 @@
+---
+/**
+ * The glazed wall that stays in place while a page's chapters scroll past it.
+ *
+ * Put <section class="chapter" data-chapter …> elements inside; src/scripts/story.ts reads them.
+ * Everyone starts with a still of the wall and phones drawn in HTML. The 3D scene replaces both on desktop,
+ * and waits for the visitor on phones, with reduced motion and with data saver.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { withBase } from '../lib/url';
+
+interface Props {
+  /** The features whose screens the 3D phone can show. */
+  features: CollectionEntry<'walkthrough'>[];
+}
+const { features } = Astro.props;
+const config = Object.fromEntries(features.map((f) => [f.id, f.data.steps.map((s) => ({ image: withBase(s.image), pins: s.pins }))]));
+---
+
+<div class="story" data-story data-mode="2d" data-status="idle">
+  <div class="track">
+    <div class="stage" data-stage>
+      <div class="scene" data-scene-host aria-hidden="true"></div>
+      <slot name="stage" />
+      <div class="controls" data-js-only>
+        <p class="hint" data-hint hidden></p>
+        <p class="label">
+          Illustration<span>, synthetic data</span>
+        </p>
+        <button type="button" class="toggle" data-3d-toggle hidden>
+          Turn on 3D
+        </button>
+      </div>
+    </div>
+  </div>
+  <slot />
+  <p class="message" data-message role="status" hidden></p>
+  <script type="application/json" data-story-config set:html={JSON.stringify(config)} />
+</div>
+
+<script>
+  import { initStory } from '../scripts/story';
+  document.querySelectorAll<HTMLElement>('[data-story]').forEach(initStory);
+</script>
+
+<style is:global>
+  .story {
+    position: relative;
+    overflow-x: clip;
+  }
+  /* The stage sticks inside this track, so it never covers what comes after the story. */
+  .track {
+    position: absolute;
+    inset: 0;
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: clip;
+  }
+  .stage::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 9%;
+    background: linear-gradient(transparent, var(--ori-bg-canvas));
+    pointer-events: none;
+  }
+  /* Stills of the 3D wall, made by scripts/build-stills.mjs. The browser fetches only the one it needs. */
+  .scene {
+    position: absolute;
+    inset: 0;
+    background: url('../assets/wall/wide-light.webp') right center / cover no-repeat;
+  }
+  [data-theme='dark'] .scene {
+    background-image: url('../assets/wall/wide-dark.webp');
+  }
+  .scene canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity var(--ori-duration-slow);
+  }
+  .story[data-mode='3d'] .scene canvas {
+    opacity: 1;
+  }
+  .handle {
+    position: absolute;
+    translate: -50% -50%;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .handle:active {
+    cursor: grabbing;
+  }
+  .controls {
+    position: absolute;
+    z-index: 1;
+    right: clamp(16px, 3vw, 40px);
+    bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+  }
+  .controls > * {
+    padding: 5px 12px;
+    border-radius: var(--ori-radius-xs);
+    background: var(--ori-bg-surface-elevated);
+    color: var(--ori-text-secondary);
+  }
+  @media (max-width: 1099px) {
+    .controls .hint {
+      display: none; /* it would cover the words */
+    }
+  }
+  .controls .toggle {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--ori-border-default);
+    border-radius: var(--ori-radius-sm);
+    color: var(--ori-text-primary);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .controls .toggle:hover {
+    border-color: var(--ori-border-strong);
+  }
+  .controls .toggle[aria-disabled='true'] {
+    cursor: progress;
+  }
+  .message {
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: 24px;
+    translate: -50% 0;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 12px 18px;
+    border-radius: var(--ori-radius-sm);
+    background: var(--ori-text-primary);
+    color: var(--ori-text-inverse);
+    font-weight: 500;
+  }
+
+  /* ---------- chapters ---------- */
+  .chapter {
+    position: relative;
+    scroll-margin-top: -88px; /* a chapter fills the screen, so it ignores the header's scroll padding */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-block: 96px 84px;
+    /* The words float over the stage; clicks beside them reach the phone. */
+    pointer-events: none;
+  }
+  .chapter .words {
+    width: min(46%, 500px);
+    pointer-events: auto;
+  }
+  .chapter h1 {
+    font-size: clamp(3.2rem, 7vw, 6.2rem);
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+  }
+  .chapter h2 {
+    font-size: clamp(2.4rem, 4.6vw, 4rem);
+    letter-spacing: -0.025em;
+  }
+  .chapter .role {
+    margin-top: 14px;
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 500;
+  }
+  .chapter .lead {
+    margin-block: 18px 30px;
+    max-width: 44ch;
+    color: var(--ori-text-secondary);
+    font-size: 1.125rem;
+  }
+  .chapter .shots {
+    --phone-width: min(36svh, 25vw);
+    position: absolute;
+    /* Where the 3D phone stands: see layWall() in src/scene/wall.ts. */
+    left: 73%;
+    top: 50svh;
+    translate: -50% -50%;
+    rotate: 2deg;
+    transition: opacity var(--ori-duration-base);
+  }
+  .js .shot:not([data-active]),
+  .js .panel:not([data-active]) {
+    display: none;
+  }
+  .story[data-mode='3d'] .shots {
+    opacity: 0;
+  }
+
+  /* Short, wide windows: smaller type, so a chapter still fits. */
+  @media (min-aspect-ratio: 19/20) and (max-height: 760px) {
+    .chapter {
+      padding-block: 84px 24px;
+    }
+    .chapter h1 {
+      font-size: clamp(2.6rem, 6.4vw, 5.2rem);
+    }
+    .chapter h2 {
+      font-size: clamp(2rem, 3.8vw, 3.1rem);
+    }
+  }
+  /* Tall screens: the wall stands above the words. Matches NARROW_ASPECT in src/scene/wall.ts. */
+  @media (max-aspect-ratio: 19/20) {
+    .scene {
+      background: url('../assets/wall/tall-light.webp') center top / cover no-repeat;
+    }
+    [data-theme='dark'] .scene {
+      background-image: url('../assets/wall/tall-dark.webp');
+    }
+    .controls {
+      inset: calc(var(--header) + 8px) clamp(10px, 3vw, 24px) auto;
+      justify-content: space-between;
+    }
+    .controls .label span {
+      display: none;
+    }
+    .chapter {
+      justify-content: flex-start;
+      padding-block: max(calc(var(--header) + 12px), 11svh) 28px;
+    }
+    .chapter > .wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .chapter .words {
+      width: 100%;
+    }
+    /* Words that land on tiles get a card of their own. */
+    .js .chapter:not(.hero) .words {
+      padding: 18px 18px 10px;
+      border: 1px solid var(--ori-border-subtle);
+      border-radius: var(--ori-radius-lg);
+      background: var(--ori-bg-surface-elevated);
+    }
+    .js .chapter.hero {
+      background: linear-gradient(transparent 40%, color-mix(in srgb, var(--ori-bg-canvas) 80%, transparent) 54%, var(--ori-bg-canvas) 66%);
+    }
+    .chapter h2 {
+      font-size: 2.1rem;
+    }
+    .chapter .shots {
+      --phone-width: 18.5svh;
+      order: -1;
+      position: static;
+      align-self: center;
+      translate: none;
+    }
+  }
+
+  /* ---------- without JavaScript: every screen, in order ---------- */
+  html:not(.js) .track {
+    display: none;
+  }
+  html:not(.js) .chapter {
+    min-height: 0;
+    padding-block: 48px;
+    pointer-events: auto;
+  }
+  html:not(.js) .chapter .words {
+    width: min(100%, 680px);
+  }
+  html:not(.js) .chapter .shots {
+    --phone-width: 220px;
+    position: static;
+    translate: none;
+    rotate: none;
+  }
+</style>
